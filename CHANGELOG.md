@@ -3,7 +3,7 @@
 Changes of t-SSH, the SSH terminal for the LilyGO T-Deck. Releases are git tags `vMAJOR.MINOR.PATCH` with an app image
 for a [T-Boot](https://github.com/steitec/t-boot) slot; the build takes the version from `git describe`.
 
-## Unreleased
+## 0.1.1 – 2026-12-05
 
 - Fix: holding the trackball click on a connection opened its menu and then pressed *Connect* in it while the click
   was still held. A screen change now ignores the held click / touch until it is released.
