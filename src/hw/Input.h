@@ -20,4 +20,9 @@ void discardTrackball();
 bool clickHeld();             // trackball button currently pressed
 bool readTouch(int16_t& x, int16_t& y);  // true while touched (screen coordinates)
 uint32_t lastActivityMs();
+
+// Serial console (screenshots / remote control): fake input as if typed or rolled.
+void injectKeys(const char* s);          // characters as from the keyboard (0x0D = Enter, 0x08 = Backspace)
+void injectTrackball(int dx, int dy);    // pulses
+void injectClick(uint32_t ms);           // trackball button held for ms
 }

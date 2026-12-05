@@ -19,4 +19,5 @@ void enterTerminal();   // LVGL paused, terminal drawn directly
 void resumeTerminal();  // back from the session menu
 void endSession();      // disconnect, back to the host list
 bool inTerminal();
+void enterDemoTerminal(int variant);  // serial console: terminal screenshots without SSH
 }

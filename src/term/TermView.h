@@ -20,4 +20,9 @@ int rows();
 void sendPassword();         // types the saved password (session menu)
 void sendText(const std::string& s);
 bool ended();
+
+// Serial console: the whole screen (terminal + key bar) as RGB565, 320x240, native byte order.
+void snapshot(uint16_t* out);
+// Demo session without SSH (screenshots): 0 shell, 1 htop-like, 2 file manager-like.
+void openDemo(int variant);
 }

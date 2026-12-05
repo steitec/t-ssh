@@ -12,6 +12,11 @@ lv_group_t* grp = nullptr;
 uint8_t touchAddr = 0;
 uint32_t lastActivity = 0;
 bool blockClick = false;
+char injected[128];
+uint8_t injHead = 0, injTail = 0;
+volatile uint32_t clickUntil = 0;
+
+bool clickPin() { return digitalRead(PIN_TB_PRESS) == LOW || static_cast<int32_t>(clickUntil - millis()) > 0; }
 bool blockTouch = false;
 
 volatile int16_t tbUp = 0, tbDown = 0, tbLeft = 0, tbRight = 0;
@@ -63,7 +68,7 @@ void keypadRead(lv_indev_t*, lv_indev_data_t* data) {
     static bool pressed = false;
     static uint32_t lastKey = 0;
     if (blockClick) {
-        if (digitalRead(PIN_TB_PRESS) == LOW) {
+        if (clickPin()) {
             data->key = LV_KEY_ENTER;
             data->state = LV_INDEV_STATE_RELEASED;
             pressed = false;
@@ -72,7 +77,7 @@ void keypadRead(lv_indev_t*, lv_indev_data_t* data) {
         blockClick = false;
     }
     // trackball click is a real button: report it as held ENTER (long press works)
-    if (digitalRead(PIN_TB_PRESS) == LOW) {
+    if (clickPin()) {
         data->key = LV_KEY_ENTER;
         data->state = LV_INDEV_STATE_PRESSED;
         lastKey = LV_KEY_ENTER;
@@ -179,7 +184,10 @@ void attachLvgl() {
 lv_group_t* group() { return grp; }
 
 void blockUntilReleased() {
-    blockClick = digitalRead(PIN_TB_PRESS) == LOW;
+    // LVGL would otherwise process the release (CLICKED) on the newly focused widget
+    if (keyIndev) lv_indev_wait_release(keyIndev);
+    if (touchIndev) lv_indev_wait_release(touchIndev);
+    blockClick = clickPin();
     blockTouch = true;  // cleared by the next read without touch
 }
 
@@ -189,6 +197,12 @@ void resetGroup() {
 }
 
 char readKey() {
+    if (injHead != injTail) {
+        const char c = injected[injTail];
+        injTail = (injTail + 1) % sizeof(injected);
+        lastActivity = millis();
+        return c;
+    }
     static uint32_t last = 0;
     if (millis() - last < 15) return 0;
     last = millis();
@@ -213,7 +227,7 @@ void discardTrackball() {
     interrupts();
 }
 
-bool clickHeld() { return digitalRead(PIN_TB_PRESS) == LOW; }
+bool clickHeld() { return clickPin(); }
 
 bool readTouch(int16_t& x, int16_t& y) {
     static bool down = false;
@@ -253,4 +267,22 @@ bool readTouch(int16_t& x, int16_t& y) {
 }
 
 uint32_t lastActivityMs() { return lastActivity; }
+
+void injectKeys(const char* s) {
+    for (; *s; ++s) {
+        const uint8_t next = (injHead + 1) % sizeof(injected);
+        if (next == injTail) break;
+        injected[injHead] = *s;
+        injHead = next;
+    }
+}
+
+void injectTrackball(int dx, int dy) {
+    noInterrupts();
+    if (dx > 0) tbRight += dx; else tbLeft -= dx;
+    if (dy > 0) tbDown += dy; else tbUp -= dy;
+    interrupts();
+}
+
+void injectClick(uint32_t ms) { clickUntil = millis() + ms; }
 }  // namespace Input

@@ -23,6 +23,8 @@ void saveSettings();
 
 HostList& hosts();
 void saveHosts();
+// Sample connections for screenshots: replaces the list in memory, nothing is saved until restart.
+void loadDemoHosts();
 
 KnownHosts& knownHosts();
 void saveKnownHosts();

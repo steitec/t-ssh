@@ -8,6 +8,7 @@
 #include "storage/Store.h"
 #include "term/TermView.h"
 #include "ui/Ui.h"
+#include "DebugConsole.h"
 
 namespace {
 SshClient client;
@@ -69,9 +70,21 @@ void endSession() {
     Ui::showHostList();
 }
 
+void enterDemoTerminal(int variant) {
+    current = Host();
+    current.name = "Raspberry Pi";
+    current.host = "raspberrypi.local";
+    current.user = "pi";
+    TermView::openDemo(variant);
+    terminalMode = true;
+    Display::setLvglActive(false);
+    TermView::redraw();
+}
+
 void begin() {}
 
 void loop() {
+    DebugConsole::poll();
     if (terminalMode) {
         const TermView::Result r = TermView::loop();
         if (r == TermView::Result::Menu) {

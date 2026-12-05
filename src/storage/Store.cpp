@@ -18,6 +18,7 @@ String dir;
 AppSettings cfg;
 HostList hostList;
 KnownHosts known;
+bool demo = false;  // demo data loaded: never write it over the real files
 
 const char* nvsNamespace() { return tboot ? tbootNvsNamespace() : "tssh"; }
 
@@ -93,10 +94,38 @@ void saveSettings() {
 }
 
 HostList& hosts() { return hostList; }
-void saveHosts() { writeFile(fsPath("hosts.json"), hostList.toJson()); }
+void saveHosts() {
+    if (!demo) writeFile(fsPath("hosts.json"), hostList.toJson());
+}
+
+void loadDemoHosts() {
+    demo = true;
+    HostList l;
+    auto add = [&](const char* name, const char* host, const char* user, uint16_t port, bool fav, uint32_t last,
+                   const char* key) {
+        Host h;
+        h.name = name;
+        h.host = host;
+        h.user = user;
+        h.port = port;
+        h.favorite = fav;
+        h.lastUsed = last;
+        h.keyFile = key;
+        l.upsert(h);
+    };
+    add("Raspberry Pi", "raspberrypi.local", "pi", 22, true, 9, "");
+    add("Home server", "192.168.1.10", "admin", 22, true, 7, "/ssh/id_ed25519");
+    add("Router", "192.168.1.1", "root", 22, false, 8, "");
+    add("Web server", "example.org", "deploy", 2222, false, 5, "/ssh/id_ed25519");
+    add("", "nas.local", "backup", 22, false, 3, "");
+    add("Build box", "10.0.0.42", "ci", 22, false, 1, "");
+    hostList = l;
+}
 
 KnownHosts& knownHosts() { return known; }
-void saveKnownHosts() { writeFile(fsPath("known_hosts"), known.serialize()); }
+void saveKnownHosts() {
+    if (!demo) writeFile(fsPath("known_hosts"), known.serialize());
+}
 
 std::vector<String> listKeyFiles() {
     std::vector<String> out;

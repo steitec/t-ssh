@@ -57,6 +57,98 @@ bool touchInBar = false;
 
 int termAreaH() { return termRows * termFont->height; }
 
+// --- demo content (screenshots, no SSH) -----------------------------------------------------
+
+std::string demoContent(int variant, int cols, int rows) {
+    const std::string prompt = "\x1b[1;32mpi@raspberrypi\x1b[0m:\x1b[1;34m~ $\x1b[0m ";
+    std::string s;
+    if (variant == 1) {  // htop-like
+        s += "\x1b[?1049h\x1b[H";
+        const char* names[4] = {"1", "2", "3", "4"};
+        const int load[4] = {62, 18, 35, 88};
+        for (int i = 0; i < 4; ++i) {
+            const int bar = cols - 12;
+            const int fill = bar * load[i] / 100;
+            s += std::string("\x1b[1;36m  ") + names[i] + "\x1b[0m[";
+            for (int k = 0; k < bar; ++k) s += k < fill ? (k < fill * 2 / 3 ? "\x1b[32m|" : "\x1b[31m|") : " ";
+            char pct[16];
+            snprintf(pct, sizeof(pct), "\x1b[0m%3d%%]\r\n", load[i]);
+            s += pct;
+        }
+        s += "\x1b[1;36m  Mem\x1b[0m[\x1b[32m||||||||||\x1b[34m||\x1b[33m|||\x1b[0m          1.21G/3.70G]\r\n";
+        s += "\x1b[1;36m  Tasks:\x1b[0m 41, 112 thr; \x1b[1;32m2\x1b[0m running\r\n";
+        s += "\x1b[1;36m  Load average:\x1b[0m 1.02 0.87 0.66\r\n\r\n";
+        std::string head = "    PID USER      CPU% MEM%   TIME+  Command";
+        head.resize(cols, ' ');
+        s += "\x1b[30;42m" + head + "\x1b[0m\r\n";
+        const char* procs[] = {"   812 pi         38.2  4.1  2:13.07 python3 app.py",
+                               "   455 root       12.5  1.2  0:48.91 /usr/bin/Xorg",
+                               "  1022 pi          6.1  0.3  0:01.12 htop",
+                               "   301 root        1.3  0.5  0:12.40 /usr/sbin/sshd",
+                               "     1 root        0.0  0.3  0:03.88 /sbin/init",
+                               "   287 root        0.0  0.2  0:00.71 /lib/systemd/systemd-journald",
+                               "   310 avahi       0.0  0.1  0:00.42 avahi-daemon: running"};
+        int y = 9;
+        for (const char* p : procs) {
+            if (y++ >= rows - 1) break;
+            std::string l = p;
+            if (static_cast<int>(l.size()) > cols) l.resize(cols);
+            s += (y == 10 ? "\x1b[30;46m" : "") + l + (y == 10 ? std::string(cols - l.size(), ' ') + "\x1b[0m" : "") + "\r\n";
+        }
+        s += "\x1b[" + std::to_string(rows) + ";1H";
+        const char* keys[] = {"F1", "Help ", "F2", "Setup", "F3", "Search", "F9", "Kill ", "F10", "Quit"};
+        for (int i = 0; i < 10; i += 2) s += std::string("\x1b[0m") + keys[i] + "\x1b[30;46m" + keys[i + 1] + "\x1b[0m";
+        s += "\x1b[?25l";
+    } else if (variant == 2) {  // file manager-like boxes
+        s += "\x1b[?1049h\x1b[H\x1b[44m\x1b[2J";
+        const int half = cols / 2;
+        auto box = [&](int x0, int w, const char* title, const char* const* items, int n, int sel) {
+            s += "\x1b[1;" + std::to_string(x0 + 1) + "H\x1b[1;37;44m\xe2\x94\x8c";
+            for (int i = 0; i < w - 2; ++i) s += "\xe2\x94\x80";
+            s += "\xe2\x94\x90";
+            s += "\x1b[1;" + std::to_string(x0 + 3) + "H " + title + " ";
+            for (int r = 2; r < rows - 2; ++r) {
+                s += "\x1b[" + std::to_string(r) + ";" + std::to_string(x0 + 1) + "H\x1b[1;37;44m\xe2\x94\x82";
+                const int idx = r - 2;
+                std::string item = idx < n ? items[idx] : "";
+                item.resize(w - 2, ' ');
+                s += idx == sel ? "\x1b[0;30;46m" + item : "\x1b[0;37;44m" + item;
+                s += "\x1b[1;37;44m\xe2\x94\x82";
+            }
+            s += "\x1b[" + std::to_string(rows - 2) + ";" + std::to_string(x0 + 1) + "H\xe2\x94\x94";
+            for (int i = 0; i < w - 2; ++i) s += "\xe2\x94\x80";
+            s += "\xe2\x94\x98";
+        };
+        const char* left[] = {"/..", "/Documents", "/projects", "/scripts", " backup.sh", " config.txt", " notes.md"};
+        const char* right[] = {"/..", "/modules", "/css", " config.js", " package.json", " README.md"};
+        box(0, half, "~", left, 7, 2);
+        box(half, cols - half, "~/projects", right, 6, 3);
+        s += "\x1b[" + std::to_string(rows - 1) + ";1H\x1b[0m" + prompt;
+        s += "\x1b[" + std::to_string(rows) + ";1H";
+        const char* fk[] = {"1", "Help", "3", "View", "4", "Edit", "5", "Copy", "6", "Move", "10", "Quit"};
+        for (int i = 0; i < 12; i += 2) s += std::string("\x1b[0m") + fk[i] + "\x1b[30;46m" + fk[i + 1] + " \x1b[0m";
+        s += "\x1b[" + std::to_string(rows - 1) + ";20H";
+    } else {  // shell
+        s += prompt + "ls -l\r\n";
+        s += "total 16\r\n";
+        s += "drwxr-xr-x 2 pi pi 4096 Dec  5 10:12 \x1b[1;34mDocuments\x1b[0m\r\n";
+        s += "drwxr-xr-x 9 pi pi 4096 Dec  4 21:40 \x1b[1;34mprojects\x1b[0m\r\n";
+        s += "-rwxr-xr-x 1 pi pi  812 Dec  3 08:55 \x1b[1;32mbackup.sh\x1b[0m\r\n";
+        s += "-rw-r--r-- 1 pi pi  211 Dec  5 09:30 notes.md\r\n";
+        s += prompt + "df -h /\r\n";
+        s += "Filesystem      Size  Used Avail Use% Mounted on\r\n";
+        s += "/dev/mmcblk0p2   29G  6.1G   22G  23% /\r\n";
+        s += prompt + "uptime\r\n";
+        s += " 13:42:07 up 12 days,  3:18,  1 user,  load average: 0.21, 0.18, 0.12\r\n";
+        s += prompt + "systemctl status ssh | head -3\r\n";
+        s += "\x1b[1;32m\xe2\x97\x8f\x1b[0m ssh.service - OpenBSD Secure Shell server\r\n";
+        s += "     Loaded: loaded (/lib/systemd/system/ssh.service; enabled)\r\n";
+        s += "     Active: \x1b[1;32mactive (running)\x1b[0m since Sat 2026-11-23\r\n";
+        s += prompt;
+    }
+    return s;
+}
+
 // --- terminal rows ---------------------------------------------------------------------------
 
 void drawRow(int y) {
@@ -379,6 +471,28 @@ void sendPassword() {
 void sendText(const std::string& s) { send(s); }
 
 bool ended() { return sessionEnded; }
+
+void snapshot(uint16_t* out) {
+    const int w = SCREEN_W;
+    for (int i = 0; i < w * SCREEN_H; ++i) out[i] = 0;
+    const int stride = termCols * termFont->width;
+    for (int y = 0; y < termRows; ++y) {
+        renderTermRow(*term, y, *termFont, lineBuf, stride);
+        for (int py = 0; py < termFont->height; ++py)
+            memcpy(out + (y * termFont->height + py) * w, lineBuf + py * stride, stride * sizeof(uint16_t));
+    }
+    // the sprite keeps its pixels byte-swapped
+    const uint16_t* bar = static_cast<const uint16_t*>(barSprite->getPointer());
+    for (int i = 0; i < w * KEYBAR_H; ++i) {
+        const uint16_t c = bar[i];
+        out[(SCREEN_H - KEYBAR_H) * w + i] = static_cast<uint16_t>((c >> 8) | (c << 8));
+    }
+}
+
+void openDemo(int variant) {
+    open(nullptr, "demo", "");
+    term->write(demoContent(variant, termCols, termRows));
+}
 
 Result loop() {
     // remote output (limit the time per round so input stays responsive)

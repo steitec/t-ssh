@@ -5,6 +5,17 @@ a list of saved connections with **favorites**, quick connect, and a **row of sp
 (Esc, Ctrl, Alt, Tab, arrows, `| ~ / \ { } [ ] < > $ &` …, F1–F12). It runs as a slot of
 **[T-Boot](https://github.com/steitec/t-boot)**, the dual-boot launcher for the T-Deck, or standalone.
 
+<p>
+<img src="https://raw.githubusercontent.com/wiki/steitec/t-ssh/images/list.png" alt="Connection list with favorites" width="320">
+<img src="https://raw.githubusercontent.com/wiki/steitec/t-ssh/images/term-htop.png" alt="htop in the terminal" width="320">
+</p>
+<p>
+<img src="https://raw.githubusercontent.com/wiki/steitec/t-ssh/images/term-bar.png" alt="Special key bar" width="320">
+<img src="https://raw.githubusercontent.com/wiki/steitec/t-ssh/images/hostkey.png" alt="Host key check" width="320">
+</p>
+
+**Documentation with more screenshots: [Wiki](https://github.com/steitec/t-ssh/wiki)** · [Changelog](CHANGELOG.md)
+
 ## Install with T-Boot
 
 1. Build (see below) or take `t-ssh-vX.Y.Z-app.bin` from a release.
@@ -92,8 +103,12 @@ src/storage/   hosts.json + known_hosts on LittleFS, settings in NVS, keys from 
 src/net/       WiFi (own network or T-Boot's)
 src/hw/        display (ST7789 + LVGL), keyboard, trackball, touch
 lib/TBootApi/  copy of T-Boot's API header (MIT)
-scripts/       version, app descriptor, font generator, release
+src/DebugConsole.*  serial commands: screenshots, remote control (scripts/tssh_serial.py)
+scripts/       version, app descriptor, font generator, release, serial tool
 ```
+
+Screenshot over USB while t-SSH runs: `~/.platformio/penv/bin/python scripts/tssh_serial.py shot out.png`
+(more in the wiki: USB tools).
 
 ### Data under T-Boot
 
