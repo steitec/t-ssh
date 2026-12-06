@@ -1,5 +1,13 @@
 # t-SSH – SSH terminal for the LilyGO T-Deck
 
+[![Release](https://img.shields.io/github/v/release/steitec/t-ssh?sort=semver)](https://github.com/steitec/t-ssh/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/steitec/t-ssh/total)](https://github.com/steitec/t-ssh/releases)
+[![License](https://img.shields.io/github/license/steitec/t-ssh)](LICENSE)
+[![Hardware](https://img.shields.io/badge/hardware-LilyGO%20T--Deck%20%2F%20Plus-blue)](https://lilygo.cc/products/t-deck)
+[![ESP32-S3](https://img.shields.io/badge/chip-ESP32--S3-orange)](https://www.espressif.com/en/products/socs/esp32-s3)
+[![T-Boot catalog](https://img.shields.io/badge/T--Boot-in%20catalog-teal)](https://github.com/steitec/t-boot-catalog)
+[![Wiki](https://img.shields.io/badge/docs-wiki-informational)](https://github.com/steitec/t-ssh/wiki)
+
 **t-SSH** is an SSH client for the **LilyGO T-Deck** and **T-Deck Plus**, in the spirit of the Android app JuiceSSH:
 a list of saved connections with **favorites**, quick connect, and a **row of special keys** under the terminal
 (Esc, Ctrl, Alt, Tab, arrows, `| ~ / \ { } [ ] < > $ &` …, F1–F12). It runs as a slot of
