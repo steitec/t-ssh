@@ -60,3 +60,9 @@ static inline uint8_t tbootNextSleepMinutes(uint8_t m, int dir) {
 
 // Answer of the keyboard controller to the version query 0x08: T-Keyboard sends 0xC3 <version>.
 static inline bool tbootIsTKeyboardReply(uint8_t b0, uint8_t b1) { return b0 == 0xC3 && b1 >= 1; }
+
+// After the trackball woke the T-Deck, the rest of the roll must not move anything: pulses are
+// dropped until the trackball has been quiet for `quietMs` since the last pulse (millis() may wrap).
+static inline bool tbootTrackballSettled(uint32_t nowMs, uint32_t lastPulseMs, uint32_t quietMs = 250) {
+    return nowMs - lastPulseMs >= quietMs;
+}

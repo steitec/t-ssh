@@ -4,6 +4,7 @@
 #include <Wire.h>
 
 #include "config.h"
+#include <TBootKeyboard.h>
 
 namespace {
 lv_indev_t* touchIndev = nullptr;
@@ -27,6 +28,29 @@ bool sleepBlockTouch = false;  // the touch that woke: ignored until released
 void noteWake() {
     wakeInput = true;
     lastActivity = millis();
+}
+
+bool tbSettling = false;       // after a trackball wake: drop the rest of the roll
+uint32_t tbLastPulse = 0;
+
+// true if trackball pulses must be dropped: asleep (they wake) or the rest of a waking roll
+bool dropTrackball(bool anyPulse) {
+    if (asleep) {
+        if (anyPulse) {
+            noteWake();
+            tbSettling = true;
+            tbLastPulse = millis();
+        }
+        return true;
+    }
+    if (!tbSettling) return false;
+    if (anyPulse) {
+        tbLastPulse = millis();
+        return true;
+    }
+    if (!tbootTrackballSettled(millis(), tbLastPulse)) return true;
+    tbSettling = false;
+    return false;
 }
 
 volatile int16_t tbUp = 0, tbDown = 0, tbLeft = 0, tbRight = 0;
@@ -67,11 +91,8 @@ void pollForLvgl() {
     noInterrupts();
     const int u = tbUp, d = tbDown, l = tbLeft, r = tbRight;
     interrupts();
-    if (asleep) {  // any pulse wakes; the movement itself is dropped
-        if (u || d || l || r) {
-            Input::discardTrackball();
-            noteWake();
-        }
+    if (dropTrackball(u || d || l || r)) {  // asleep: any pulse wakes; then the rest of the roll
+        Input::discardTrackball();
         return;
     }
     if (u >= TB_STEP || l >= TB_STEP) pushKey(LV_KEY_PREV);
@@ -240,10 +261,7 @@ void takeTrackball(int& dx, int& dy) {
     tbUp = tbDown = tbLeft = tbRight = 0;
     interrupts();
     if (dx || dy) lastActivity = millis();
-    if (asleep) {
-        if (dx || dy) noteWake();
-        dx = dy = 0;
-    }
+    if (dropTrackball(dx || dy)) dx = dy = 0;
 }
 
 void discardTrackball() {
@@ -329,6 +347,7 @@ bool takeWakeInput() {
 }
 
 void pollWake() {
+    if (wakeInput) return;
     readKey();
     int dx, dy;
     takeTrackball(dx, dy);
