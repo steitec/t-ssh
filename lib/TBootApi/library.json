@@ -1,7 +1,7 @@
 {
   "name": "TBootApi",
-  "version": "0.1.0",
-  "description": "Header-only helpers for firmwares running under the T-Boot launcher (return to launcher, isolated data folder / NVS namespace).",
+  "version": "0.2.0",
+  "description": "Header-only helpers for firmwares running under the T-Boot launcher (return to launcher, isolated data folder / NVS namespace, keyboard light level and sleep time from the T-Boot settings, T-Keyboard commands).",
   "frameworks": ["arduino", "espidf"],
   "platforms": ["espressif32"]
 }

@@ -1,3 +1,4 @@
+// Copied from T-Boot (https://github.com/steitec/t-boot), MIT license.
 #pragma once
 // TBootApi - include this in a firmware that should cooperate with T-Boot.
 //
@@ -5,6 +6,11 @@
 //  * tbootActiveSlot():       slot index this firmware was started from (-1 = unknown)
 //  * tbootDataDir():          private folder on the shared "storage" LittleFS ("/slotN")
 //  * tbootNvsNamespace():     private NVS namespace ("nvs_slotN")
+//  * tbootKbLightLevel():     keyboard light level from T-Boot's settings (0 off .. 3 high)
+//  * tbootSleepMinutes():     sleep time from T-Boot's settings (0 = off, 1, 5, 10)
+//
+// TBootKeyboard.h holds the level/duty/sleep helpers, TBootKbLight.h the keyboard commands
+// (T-Keyboard firmware only, include it where Arduino Wire is available).
 //
 // The shared LittleFS partition has the label "storage". Mount it e.g. with
 //    LittleFS.begin(false, "/fs", 10, "storage");
@@ -15,6 +21,8 @@
 #include <esp_system.h>
 #include <nvs.h>
 #include <stdio.h>
+
+#include "TBootKeyboard.h"
 
 static inline void tbootReturnToLauncher() {
     const esp_partition_t* factory =
@@ -51,4 +59,24 @@ static inline const char* tbootNvsNamespace() {
     int s = tbootActiveSlot();
     snprintf(buf, sizeof(buf), "nvs_slot%d", s < 0 ? 9 : s);
     return buf;
+}
+
+static inline uint8_t tbootReadSetting(const char* key, uint8_t fallback) {
+    nvs_handle_t h;
+    uint8_t v = fallback;
+    if (nvs_open("tboot", NVS_READONLY, &h) == ESP_OK) {
+        nvs_get_u8(h, key, &v);
+        nvs_close(h);
+    }
+    return v;
+}
+
+// Keyboard light level chosen in T-Boot's settings; the default without T-Boot or setting.
+static inline uint8_t tbootKbLightLevel() {
+    return tbootSanitizeKbLevel(tbootReadSetting("kblight", TBOOT_KB_LEVEL_DEFAULT));
+}
+
+// Sleep time in minutes chosen in T-Boot's settings (0 = off); the default without T-Boot or setting.
+static inline uint8_t tbootSleepMinutes() {
+    return tbootSanitizeSleepMinutes(tbootReadSetting("sleep", TBOOT_SLEEP_DEFAULT_MIN));
 }

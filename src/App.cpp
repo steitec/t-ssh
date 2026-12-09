@@ -5,6 +5,7 @@
 
 #include "hw/Display.h"
 #include "hw/Input.h"
+#include "hw/PowerSave.h"
 #include "storage/Store.h"
 #include "term/TermView.h"
 #include "ui/Ui.h"
@@ -85,6 +86,7 @@ void begin() {}
 
 void loop() {
     DebugConsole::poll();
+    PowerSave::loop();
     if (terminalMode) {
         const TermView::Result r = TermView::loop();
         if (r == TermView::Result::Menu) {

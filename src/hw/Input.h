@@ -21,6 +21,13 @@ bool clickHeld();             // trackball button currently pressed
 bool readTouch(int16_t& x, int16_t& y);  // true while touched (screen coordinates)
 uint32_t lastActivityMs();
 
+// Sleep (see PowerSave): while asleep, keys, trackball, click and touch are swallowed (readKey()
+// returns 0, takeTrackball() 0/0, clickHeld()/readTouch() false, LVGL gets nothing); the first of
+// them sets the wake flag. A click or touch that woke is ignored until released.
+void setAsleep(bool asleep);
+bool takeWakeInput();  // returns and clears the wake flag
+void pollWake();       // reads all inputs once (while asleep, when nothing else polls them)
+
 // Serial console (screenshots / remote control): fake input as if typed or rolled.
 void injectKeys(const char* s);          // characters as from the keyboard (0x0D = Enter, 0x08 = Backspace)
 void injectTrackball(int dx, int dy);    // pulses

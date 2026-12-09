@@ -5,6 +5,7 @@
 #include "config.h"
 #include "hw/Display.h"
 #include "hw/Input.h"
+#include "hw/PowerSave.h"
 #include "net/Wifi.h"
 #include "storage/Store.h"
 #include "term/TermView.h"
@@ -20,6 +21,7 @@ void setup() {
     Display::begin();
     Input::begin();
     Input::attachLvgl();
+    PowerSave::begin();
     Store::begin();
     Wifi::begin();
     Ui::begin();

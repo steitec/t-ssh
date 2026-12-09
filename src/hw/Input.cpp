@@ -19,6 +19,16 @@ volatile uint32_t clickUntil = 0;
 bool clickPin() { return digitalRead(PIN_TB_PRESS) == LOW || static_cast<int32_t>(clickUntil - millis()) > 0; }
 bool blockTouch = false;
 
+// Sleep (PowerSave): inputs only wake the T-Deck and never reach LVGL or the terminal.
+bool asleep = false;
+bool wakeInput = false;
+bool sleepBlockClick = false;  // the click that woke: ignored until released
+bool sleepBlockTouch = false;  // the touch that woke: ignored until released
+void noteWake() {
+    wakeInput = true;
+    lastActivity = millis();
+}
+
 volatile int16_t tbUp = 0, tbDown = 0, tbLeft = 0, tbRight = 0;
 void IRAM_ATTR isrUp() { tbUp++; }
 void IRAM_ATTR isrDown() { tbDown++; }
@@ -57,6 +67,13 @@ void pollForLvgl() {
     noInterrupts();
     const int u = tbUp, d = tbDown, l = tbLeft, r = tbRight;
     interrupts();
+    if (asleep) {  // any pulse wakes; the movement itself is dropped
+        if (u || d || l || r) {
+            Input::discardTrackball();
+            noteWake();
+        }
+        return;
+    }
     if (u >= TB_STEP || l >= TB_STEP) pushKey(LV_KEY_PREV);
     else if (d >= TB_STEP || r >= TB_STEP) pushKey(LV_KEY_NEXT);
     else return;
@@ -68,7 +85,7 @@ void keypadRead(lv_indev_t*, lv_indev_data_t* data) {
     static bool pressed = false;
     static uint32_t lastKey = 0;
     if (blockClick) {
-        if (clickPin()) {
+        if (Input::clickHeld()) {
             data->key = LV_KEY_ENTER;
             data->state = LV_INDEV_STATE_RELEASED;
             pressed = false;
@@ -77,7 +94,7 @@ void keypadRead(lv_indev_t*, lv_indev_data_t* data) {
         blockClick = false;
     }
     // trackball click is a real button: report it as held ENTER (long press works)
-    if (clickPin()) {
+    if (Input::clickHeld()) {
         data->key = LV_KEY_ENTER;
         data->state = LV_INDEV_STATE_PRESSED;
         lastKey = LV_KEY_ENTER;
@@ -209,6 +226,10 @@ char readKey() {
     if (Wire.requestFrom(static_cast<uint8_t>(KB_I2C_ADDR), static_cast<uint8_t>(1)) != 1) return 0;
     const char c = static_cast<char>(Wire.read());
     if (c) lastActivity = millis();
+    if (c && asleep) {  // the key that wakes is not typed
+        noteWake();
+        return 0;
+    }
     return c;
 }
 
@@ -219,6 +240,10 @@ void takeTrackball(int& dx, int& dy) {
     tbUp = tbDown = tbLeft = tbRight = 0;
     interrupts();
     if (dx || dy) lastActivity = millis();
+    if (asleep) {
+        if (dx || dy) noteWake();
+        dx = dy = 0;
+    }
 }
 
 void discardTrackball() {
@@ -227,9 +252,20 @@ void discardTrackball() {
     interrupts();
 }
 
-bool clickHeld() { return clickPin(); }
+bool clickHeld() {
+    const bool p = clickPin();
+    if (p && asleep) {
+        noteWake();
+        sleepBlockClick = true;
+    }
+    if (sleepBlockClick) {
+        if (!p) sleepBlockClick = false;
+        return false;
+    }
+    return p;
+}
 
-bool readTouch(int16_t& x, int16_t& y) {
+bool rawReadTouch(int16_t& x, int16_t& y) {
     static bool down = false;
     static int16_t lx = 0, ly = 0;
     static uint32_t lastPoll = 0;
@@ -266,7 +302,40 @@ bool readTouch(int16_t& x, int16_t& y) {
     return down;
 }
 
+bool readTouch(int16_t& x, int16_t& y) {
+    const bool d = rawReadTouch(x, y);
+    if (d && asleep) {
+        noteWake();
+        sleepBlockTouch = true;
+    }
+    if (sleepBlockTouch) {
+        if (!d) sleepBlockTouch = false;
+        return false;
+    }
+    return d;
+}
+
 uint32_t lastActivityMs() { return lastActivity; }
+
+void setAsleep(bool on) {
+    asleep = on;
+    if (on) wakeInput = false;
+}
+
+bool takeWakeInput() {
+    const bool w = wakeInput;
+    wakeInput = false;
+    return w;
+}
+
+void pollWake() {
+    readKey();
+    int dx, dy;
+    takeTrackball(dx, dy);
+    clickHeld();
+    int16_t x, y;
+    readTouch(x, y);
+}
 
 void injectKeys(const char* s) {
     for (; *s; ++s) {
