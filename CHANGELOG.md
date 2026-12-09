@@ -7,8 +7,8 @@ for a [T-Boot](https://github.com/steitec/t-boot) slot; the build takes the vers
 
 - With the [T-Keyboard firmware](https://github.com/steitec/t-keyboard) on the keyboard controller: the keyboard is lit at the level chosen in
   T-Boot's settings, and after T-Boot's *Sleep after* time without input the display and keyboard light go off
-  (standalone: Medium and 5 min). The next key, trackball movement, click or touch wakes the T-Deck and is not
-  passed on – nothing reaches the SSH session; an open session keeps running while asleep. ALT+B still switches the
+  (standalone: Medium and 5 min). Only a trackball click wakes the T-Deck;
+  keys, rolling and touch are ignored while asleep and nothing reaches the SSH session; an open session keeps running while asleep. ALT+B still switches the
   light until the next wake.
 - The keyboard is switched back to character mode at start, since t-64 may have left it in event mode.
 - With the original keyboard firmware nothing changes.

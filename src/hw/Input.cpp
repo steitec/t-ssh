@@ -20,30 +20,29 @@ volatile uint32_t clickUntil = 0;
 bool clickPin() { return digitalRead(PIN_TB_PRESS) == LOW || static_cast<int32_t>(clickUntil - millis()) > 0; }
 bool blockTouch = false;
 
-// Sleep (PowerSave): inputs only wake the T-Deck and never reach LVGL or the terminal.
+// Sleep (PowerSave): only a trackball click wakes the T-Deck; keys, rolling and touch are
+// swallowed while asleep. Nothing of it reaches LVGL or the terminal.
 bool asleep = false;
 bool wakeInput = false;
 bool sleepBlockClick = false;  // the click that woke: ignored until released
-bool sleepBlockTouch = false;  // the touch that woke: ignored until released
+bool sleepBlockTouch = false;  // a touch while asleep: ignored until released
 void noteWake() {
     wakeInput = true;
     lastActivity = millis();
 }
 
-bool tbSettling = false;       // after a trackball wake: drop the rest of the roll
+bool tbSettling = false;       // after the waking click: drop rolling until the trackball is quiet
 uint32_t tbLastPulse = 0;
 
-// true if trackball pulses must be dropped: asleep (they wake) or the rest of a waking roll
+// true if trackball pulses must be dropped: asleep (rolling does not wake), while the waking click
+// is held, and until the trackball is quiet after it
 bool dropTrackball(bool anyPulse) {
-    if (asleep) {
-        if (anyPulse) {
-            noteWake();
-            tbSettling = true;
-            tbLastPulse = millis();
-        }
+    if (asleep) return true;
+    if (!tbSettling) return false;
+    if (sleepBlockClick) {
+        tbLastPulse = millis();
         return true;
     }
-    if (!tbSettling) return false;
     if (anyPulse) {
         tbLastPulse = millis();
         return true;
@@ -91,7 +90,7 @@ void pollForLvgl() {
     noInterrupts();
     const int u = tbUp, d = tbDown, l = tbLeft, r = tbRight;
     interrupts();
-    if (dropTrackball(u || d || l || r)) {  // asleep: any pulse wakes; then the rest of the roll
+    if (dropTrackball(u || d || l || r)) {  // asleep, or a roll around the waking click
         Input::discardTrackball();
         return;
     }
@@ -247,10 +246,7 @@ char readKey() {
     if (Wire.requestFrom(static_cast<uint8_t>(KB_I2C_ADDR), static_cast<uint8_t>(1)) != 1) return 0;
     const char c = static_cast<char>(Wire.read());
     if (c) lastActivity = millis();
-    if (c && asleep) {  // the key that wakes is not typed
-        noteWake();
-        return 0;
-    }
+    if (asleep) return 0;  // keys do not wake and are not typed
     return c;
 }
 
@@ -272,9 +268,11 @@ void discardTrackball() {
 
 bool clickHeld() {
     const bool p = clickPin();
-    if (p && asleep) {
+    if (p && asleep) {  // the only input that wakes
         noteWake();
         sleepBlockClick = true;
+        tbSettling = true;  // a roll while clicking must not reach the terminal or LVGL
+        tbLastPulse = millis();
     }
     if (sleepBlockClick) {
         if (!p) sleepBlockClick = false;
@@ -322,10 +320,7 @@ bool rawReadTouch(int16_t& x, int16_t& y) {
 
 bool readTouch(int16_t& x, int16_t& y) {
     const bool d = rawReadTouch(x, y);
-    if (d && asleep) {
-        noteWake();
-        sleepBlockTouch = true;
-    }
+    if (d && asleep) sleepBlockTouch = true;  // touch does not wake; ignored until released
     if (sleepBlockTouch) {
         if (!d) sleepBlockTouch = false;
         return false;

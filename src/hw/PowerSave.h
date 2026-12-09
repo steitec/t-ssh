@@ -5,7 +5,7 @@
 //
 // The keyboard light level and the sleep time come from T-Boot's settings (defaults: Medium,
 // 5 min, also when running standalone). Asleep: display and keyboard light off; an open SSH session
-// keeps running. The next key, trackball movement, click or touch wakes and does nothing else.
+// keeps running. Only a trackball click wakes, and it does nothing else.
 namespace PowerSave {
 void begin();  // after Input::begin(): detects T-Keyboard, character mode, light
 void loop();   // call from the main loop, in menus and in the terminal
