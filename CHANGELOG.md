@@ -3,6 +3,17 @@
 Changes of t-SSH, the SSH terminal for the LilyGO T-Deck. Releases are git tags `vMAJOR.MINOR.PATCH` with an app image
 for a [T-Boot](https://github.com/steitec/t-boot) slot; the build takes the version from `git describe`.
 
+## Unreleased
+
+- With the [T-Keyboard firmware](https://github.com/steitec/t-keyboard) on the keyboard controller: the keyboard is lit at the level chosen in
+  T-Boot's settings, and after T-Boot's *Sleep after* time without input the display and keyboard light go off
+  (standalone: Medium and 5 min). The next key, trackball movement, click or touch wakes the T-Deck and is not
+  passed on – nothing reaches the SSH session; an open session keeps running while asleep. ALT+B still switches the
+  light until the next wake.
+- The keyboard is switched back to character mode at start, since t-64 may have left it in event mode.
+- With the original keyboard firmware nothing changes.
+- TBootApi 0.2.0 from T-Boot.
+
 ## 0.1.1 – 2026-12-05
 
 - Fix: holding the trackball click on a connection opened its menu and then pressed *Connect* in it while the click
